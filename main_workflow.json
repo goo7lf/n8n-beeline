@@ -1,0 +1,66 @@
+{
+  "name": "Beeline AutoCaller v2",
+  "nodes": [
+    {
+      "parameters": {
+        "filePath": "/storage/emulated/0/Projects/n8n/numbers.txt",
+        "options": {
+          "encoding": "utf8"
+        }
+      },
+      "name": "ReadNumbers",
+      "type": "n8n-nodes-base.readFile",
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "functionCode": "const config = require('/storage/emulated/0/Projects/n8n/config/beeline.json');\nreturn { json: config };"
+      },
+      "name": "LoadConfig",
+      "type": "n8n-nodes-base.function",
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "domain": "={{$node[\"LoadConfig\"].json[\"connection\"][\"domain\"]}}",
+        "username": "={{$node[\"LoadConfig\"].json[\"connection\"][\"username\"]}}",
+        "authId": "={{$node[\"LoadConfig\"].json[\"connection\"][\"authId\"]}}",
+        "password": "={{$node[\"LoadConfig\"].json[\"connection\"][\"password\"]}}",
+        "proxy": "={{$node[\"LoadConfig\"].json[\"connection\"][\"proxy\"]}}",
+        "callerId": "={{$node[\"LoadConfig\"].json[\"connection\"][\"callerId\"]}}",
+        "codecs": "={{$node[\"LoadConfig\"].json[\"connection\"][\"codecs\"]}}",
+        "textToSpeech": "={{$node[\"LoadConfig\"].json[\"messages\"][\"default\"]}}",
+        "timeout": "={{$node[\"LoadConfig\"].json[\"timeouts\"][\"call\"]}}",
+        "number": "={{$node[\"ReadNumbers\"].json[\"data\"]}}"
+      },
+      "name": "MakeCall",
+      "type": "n8n-nodes-sip.call",
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "functionCode": "const { log } = require('/storage/emulated/0/Projects/n8n/scripts/logger.js');\nlog({\n  number: $input.all()[0].json.number,\n  status: 'Initiated',\n  timestamp: new Date().toISOString()\n});\nreturn $input.all();"
+      },
+      "name": "LogCallStart",
+      "type": "n8n-nodes-base.function",
+      "typeVersion": 1
+    }
+  ],
+  "connections": {
+    "ReadNumbers": {
+      "main": [
+        [ { "node": "MakeCall", "type": "main", "index": 0 } ]
+      ]
+    },
+    "LoadConfig": {
+      "main": [
+        [ { "node": "MakeCall", "type": "main", "index": 0 } ]
+      ]
+    },
+    "MakeCall": {
+      "main": [
+        [ { "node": "LogCallStart", "type": "main", "index": 0 } ]
+      ]
+    }
+  }
+}
